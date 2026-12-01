@@ -15,14 +15,12 @@ namespace AkilliEv
     {
         public int Kimlik { get; set; }
         public string Ad { get; set; }
-        public CihazTuru Tur { get; set; }
         public bool AcikMi { get; set; }
 
-        protected Cihaz(int kimlik, string ad, CihazTuru tur)
+        protected Cihaz(int kimlik, string ad)
         {
             Kimlik = kimlik;
             Ad = ad;
-            Tur = tur;
             AcikMi = false;
         }
 
@@ -52,7 +50,7 @@ namespace AkilliEv
             }
         }
 
-        public void BilgileriGoster()
+        public virtual void BilgileriGoster()
         {
             string durum;
             if (AcikMi)
@@ -64,49 +62,47 @@ namespace AkilliEv
                 durum = "Kapalı";
             }
 
-            Console.WriteLine("Kimlik: " + Kimlik + " | Ad: " + Ad + " | Tür: " + Tur + " | Durum: " + durum);
+            Console.WriteLine("Kimlik: " + Kimlik + " | Ad: " + Ad +" | Durum: " + durum);
         }
     }
     public class Lamba : Cihaz, IAyarlanabilir
     {
-        public int parlaklik { get; private set;};
-        public Lamba(int kimlik, string ad) : base (kimlik,ad, CihazTuru.Lamba){}
+        public int Parlaklik { get; private set;}=50;
+        public Lamba(int kimlik, string ad) : base (kimlik,ad){}
         public string AyarAciklamasi => "Parlaklik (1-100)"; 
         public bool Ayarla(int deger)
         {
             if (deger < 1 || deger > 100) return false;
-            parlaklik = deger;
+            Parlaklik = deger;
             return true;
         }
-        public override void BilgileriGöster()
+        public override void BilgileriGoster()
         {
             base.BilgileriGoster();
-            Console.WriteLine($" Parlaklik: %{parlaklik}");
+            Console.WriteLine($" Parlaklik: %{Parlaklik}");
         }
-
-        
     }
     public class Klima : Cihaz, IAyarlanabilir
     {
         public int HedefSicaklik{get; private set;}=24;
         public string AyarAciklamasi => " Hedef Sicaklik (16-30 derece)";
-        public Klima(int kimlik, string ad) : base (kimlik, ad, CihazTuru.Klima){}
+        public Klima(int kimlik, string ad) : base (kimlik, ad){}
 
-        bool Ayarla()
+        public bool Ayarla(int deger)
         {
-            if( deger < 16 || DelegatingHandler > 30) return false;
+            if( deger < 16 || deger > 30) return false;
             HedefSicaklik = deger;
             return true;
         }
-        public override void BilgileriGöster()
+        public override void BilgileriGoster()
         {
-            base.BilgileriGöster();
+            base.BilgileriGoster();
             Console.WriteLine($" Hedef Sicaklik: {HedefSicaklik} derece");
         }
     }
-    public class GüvenlikSistemi : Cihaz
+    public class GuvenlikSistemi : Cihaz
     {
-       public GüvenlikSistemi(int kimlik, string ad) : base (kimlik, ad, CihazTuru.GüvenlikSistemi){} 
+       public GuvenlikSistemi(int kimlik, string ad) : base (kimlik, ad){} 
     }
 
     class Program
@@ -163,18 +159,18 @@ namespace AkilliEv
             Console.Write("Seçiminiz: ");
             string turSecim = Console.ReadLine();
 
-            CihazTuru tur;
+            Cihaz yeniCihaz;
             if (turSecim == "1")
             {
-                tur = CihazTuru.Lamba;
+                yeniCihaz = new Lamba(kimlik, ad);
             }
             else if (turSecim == "2")
             {
-                tur = CihazTuru.Klima;
+                yeniCihaz = new Klima(kimlik, ad);
             }
             else if (turSecim == "3")
             {
-                tur = CihazTuru.GuvenlikSistemi;
+                yeniCihaz = new GuvenlikSistemi(kimlik, ad);
             }
             else
             {
@@ -182,7 +178,6 @@ namespace AkilliEv
                 return;
             }
 
-            Cihaz yeniCihaz = new Cihaz(kimlik, ad, tur);
             cihazlar.Add(yeniCihaz);
             Console.WriteLine("Cihaz eklendi.");
         }
@@ -230,15 +225,56 @@ namespace AkilliEv
                 cihaz.Kapat();
             }
         }
-        
+        static void CihazAyarla(List<Cihaz> cihazlar)
+        {
+            Console.Write("Cihaz Kimliği");
+            int kimlik = int.Parse(Console.ReadLine());
 
+            Cihaz bulunan = null;
+            foreach (Cihaz c in cihazlar)
+            {
+                if(c.Kimlik == kimlik)
+                {
+                    bulunan = c;
+                }
+            }
+            if (bulunan == null)
+            {
+                Console.WriteLine("Cihaz bulunamadi.");
+                return ;
+            }
+            if(!(bulunan is IAyarlanabilir))
+            {
+                Console.WriteLine("Cihaz ayarlanabilir değil.");
+                return;
+            }
+            if (acikMi == false)
+            {
+                Console.WriteLine("Cihaz kapali.");
+                return;
+            }
+            IAyarlanabilir ayarlanabilir = (IAyarlanabilir)bulunan;
+            Console.Write(ayarlanabilir.AyarAciklamasi + ":");
+            int deger = int.Parse(Console.ReadLine());
+
+            bool basarili = ayarlanabilir.Ayarla(deger);
+            if (basarili)
+            {
+                Console.WriteLine("Ayar güncellendi");
+            }
+            else
+            {
+                Console.WriteLine("Geçersiz değer, lütfen belirtilen aralikta bir değer giriniz.");
+            }
+        }
+        
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
             List<Cihaz> cihazlar = new List<Cihaz>();
-            cihazlar.Add(new Cihaz(1, "Salon Lambası", CihazTuru.Lamba));
-            cihazlar.Add(new Cihaz(2, "Yatak Odası Kliması", CihazTuru.Klima));
-            cihazlar.Add(new Cihaz(3, "Ev Güvenlik Sistemi", CihazTuru.GuvenlikSistemi));
+            cihazlar.Add(new Lamba(1, "Salon Lambası"));
+            cihazlar.Add(new Klima(2, "Yatak Odası Kliması"));
+            cihazlar.Add(new GuvenlikSistemi(3, "Ev Güvenlik Sistemi"));
 
             bool devam = true;
             while (devam)
@@ -249,6 +285,7 @@ namespace AkilliEv
                 Console.WriteLine("2 - Yeni cihaz ekle");
                 Console.WriteLine("3 - Cihaz aç");
                 Console.WriteLine("4 - Cihaz kapat");
+                Console.WriteLine("5 - Cihaz ayarla");
                 Console.WriteLine("0 - Çıkış");
                 Console.Write("Seçiminiz: ");
                 string secim = Console.ReadLine();
@@ -267,6 +304,9 @@ namespace AkilliEv
                         break;
                     case "4":
                         CihazKapat(cihazlar);
+                        break;
+                    case "5":
+                        CihazAyarla(cihazlar);
                         break;
                     case "0":
                         Console.WriteLine("Programdan çıkılıyor...");
